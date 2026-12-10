@@ -18,14 +18,19 @@
 .home-intro-journey {
   --intro-scroll-distance: calc(clamp(35rem, 113svh, 88rem) + clamp(18rem, 54svh, 38rem));
   --workflow-scroll-distance: clamp(36rem, 92svh, 65rem);
-  --horizontal-scroll-distance: clamp(730px, 138svh, 1440px);
+  --closing-lead-in: 0px;
+  --closing-footer-gap: 0px;
+  --closing-scroll-distance: calc(
+    var(--closing-lead-in) + (clamp(730px, 138svh, 1440px) - var(--closing-lead-in)) * var(--closing-scroll-scale, 1)
+      + var(--closing-footer-gap)
+  );
   position: relative;
   z-index: 1;
 }
 
 .home-intro-journey::after {
   display: block;
-  height: calc(var(--intro-scroll-distance) + var(--workflow-scroll-distance) + var(--horizontal-scroll-distance));
+  height: calc(var(--intro-scroll-distance) + var(--workflow-scroll-distance) + var(--closing-scroll-distance));
   content: '';
 }
 

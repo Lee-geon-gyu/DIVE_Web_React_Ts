@@ -6,6 +6,7 @@
   min-height: 100svh;
   padding-block: clamp(5rem, 12vw, 10rem);
   overflow: clip;
+  visibility: hidden;
 }
 
 .home-final-cta__title {

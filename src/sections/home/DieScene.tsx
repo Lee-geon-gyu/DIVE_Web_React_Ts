@@ -16,10 +16,9 @@ const orbitAxis = new Vector3(0.2, 1, 0.14).normalize()
 
 interface DieSceneProps {
   controls: RefObject<CubeControls>
-  travel: RefObject<{ progress: number }>
 }
 
-export default function DieScene({ controls, travel }: DieSceneProps) {
+export default function DieScene({ controls }: DieSceneProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const reflectionRef = useRef<HTMLCanvasElement>(null)
 
@@ -84,7 +83,6 @@ export default function DieScene({ controls, travel }: DieSceneProps) {
     let waveTime = 0
     let wasDragging = false
     let rotationSpeed = 1
-    let cameraProgress = 0
     const target = viewingAngle.clone()
     const idlePose = viewingAngle.clone()
     const idleStep = new Quaternion()
@@ -109,16 +107,6 @@ export default function DieScene({ controls, travel }: DieSceneProps) {
       }
     }
 
-    function updateCamera(progress: number) {
-      if (cameraProgress === progress) return
-      cameraProgress = progress
-      camera.position.z = 6.3 + 0.65 * progress
-      camera.rotation.set(-0.13 * progress, -0.67 * progress, 0, 'YXZ')
-      camera.fov = studioFov + (48 - studioFov) * Math.sin(progress * Math.PI / 2)
-      camera.updateProjectionMatrix()
-      camera.updateMatrixWorld()
-    }
-
     function resize() {
       const { clientWidth, clientHeight } = canvas!
       if (!clientWidth || !clientHeight) return
@@ -138,8 +126,6 @@ export default function DieScene({ controls, travel }: DieSceneProps) {
       const delta = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 0.016
       lastTime = now
       waveTime += delta
-      const progress = travel.current.progress
-      updateCamera(progress)
       if (input.drag) {
         if (!wasDragging) dragOrigin.copy(die.quaternion)
         pitch.setFromAxisAngle(xAxis, input.drag.x)
@@ -216,7 +202,7 @@ export default function DieScene({ controls, travel }: DieSceneProps) {
       reflections.dispose()
       renderer.dispose()
     }
-  }, [controls, travel])
+  }, [controls])
 
   return (
     <>

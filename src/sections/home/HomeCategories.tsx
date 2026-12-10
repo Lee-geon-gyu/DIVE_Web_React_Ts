@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
+import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { CategoryDie, type CubeControls } from './CategoryDie'
 import { HomeWorkflow } from './HomeWorkflow'
 import './home-categories.css'
@@ -9,7 +9,7 @@ const keyboardTurns: Partial<Record<string, readonly [number, number]>> = {
   ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0],
 }
 
-export function HomeCategories({ travel }: { travel: RefObject<{ progress: number }> }) {
+export function HomeCategories() {
   const controls = useRef<CubeControls>({})
   const dragStart = useRef<{ id: number; x: number; y: number } | null>(null)
   const fallbackRotation = useRef({ x: 0, y: 0 })
@@ -79,7 +79,7 @@ export function HomeCategories({ travel }: { travel: RefObject<{ progress: numbe
               onPointerCancel={endDrag}
               onLostPointerCapture={endDrag}
             >
-              <CategoryDie controls={controls} travel={travel} />
+              <CategoryDie controls={controls} />
             </div>
           </div>
         </div>

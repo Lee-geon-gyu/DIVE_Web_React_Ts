@@ -24,7 +24,6 @@ function wrapLineMotion(lines: Element[], className: string) {
 
 export function HomePage() {
   const pageRef = useRef<HTMLDivElement>(null)
-  const cubeTravel = useRef({ progress: 0 })
 
   useLayoutEffect(() => {
     const page = pageRef.current
@@ -37,24 +36,76 @@ export function HomePage() {
     const workflowEndAnchor = journey?.querySelector<HTMLElement>('.home-workflow-end')
     const categories = stage?.querySelector<HTMLElement>('.home-categories')
     const categoriesContent = categories?.querySelector<HTMLElement>('.home-categories__content')
+    const cubePanel = categoriesContent?.querySelector<HTMLElement>('.home-categories__panel')
     const backdrop = page?.querySelector<HTMLElement>('.category-backdrop')
     const closing = page?.querySelector<HTMLElement>('.home-final-cta')
-    const guides = stage?.querySelector<HTMLElement>('.home-closing-guides')
-    const ring = guides?.querySelector<HTMLElement>('.home-closing-guides__ring')
+    const closingTitle = closing?.querySelector<HTMLElement>('.home-final-cta__title')
     const header = page?.closest('.app-layout')?.querySelector<HTMLElement>('.site-header')
     const headerLight = header?.querySelector<HTMLElement>('.site-header__ceiling-light')
-    if (!page || !journey || !stage || !about || !workflowAnchor || !workflowEndAnchor || !workflow || !categoriesAnchor || !categories || !categoriesContent || !backdrop || !closing || !guides || !ring) return
+    if (!page || !journey || !stage || !about || !workflowAnchor || !workflowEndAnchor || !workflow || !categoriesAnchor || !categories || !categoriesContent || !cubePanel || !backdrop || !closing || !closingTitle) return
 
     const context = gsap.context(() => {
+      const turnLeadIn = 80
+      const workflowExitDuration = 0.15
+      const arrivalDuration = 0.5
+      const copyDuration = 0.32
+      const centerHoldDuration = 0.16
+      const exitDuration = 0.44
+      const exitFadeDuration = 0.2
+      const exitArcPeak = 0.54
+      const exitArcEnd = 0.22
+      const footerPause = 96
+      const copySeconds = 0.86
+      const centerHoldSeconds = 0.43
+      const copyStart = workflowExitDuration + arrivalDuration
+      const exitStart = copyStart + copyDuration + centerHoldDuration
+      const turnDuration = exitStart + exitDuration
+      gsap.set(journey, {
+        '--closing-lead-in': `${turnLeadIn}px`, '--closing-scroll-scale': turnDuration, '--closing-footer-gap': '0px',
+      })
+
+      const remainingHeight = () => {
+        const { paddingTop, paddingBottom } = getComputedStyle(categories)
+        const available = categories.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)
+        return Math.max(0, categoriesContent.offsetHeight - available)
+      }
+      const centerX = () => (stage.clientWidth - cubePanel.offsetWidth) / 2
+        - categoriesContent.offsetLeft - cubePanel.offsetLeft
+      // The content grid has already finished its upward scroll when the cube moves.
+      const centerY = () => (stage.clientHeight - cubePanel.offsetHeight) / 2
+        - categoriesContent.offsetTop - cubePanel.offsetTop + remainingHeight()
+      const exitTravel = () => (stage.clientWidth + cubePanel.offsetWidth) / 2
+      const exitArcHeight = () => Math.min(104, stage.clientHeight * 0.14, stage.clientWidth * 0.18)
+
       const entranceDistance = () => Math.round(journey.offsetTop * 0.26)
       const workflowStart = () => workflowAnchor.offsetTop
       const categoriesStart = () => categoriesAnchor.offsetTop
       const workflowEnd = () => workflowEndAnchor.offsetTop
       const workflowAt = (progress: number) => Math.round(workflowStart() + (workflowEnd() - workflowStart()) * progress)
       const fillEnd = () => Math.round(workflowStart() * 0.47)
-      const turnStart = () => workflowEnd() + 80
-      const turnEnd = () => journey.offsetHeight - stage.offsetHeight
-      const turnAt = (progress: number) => `top top-=${turnStart() + (turnEnd() - turnStart()) * progress}`
+      const turnStart = () => workflowEnd() + turnLeadIn
+      const footerStart = () => journey.offsetHeight - Math.max(stage.offsetHeight, window.innerHeight)
+      let exitScrollDuration = exitDuration
+      let exitEndProgress = 1
+      const refreshClosingDistance = () => {
+        const arrivalDistance = Math.max(Math.hypot(centerX(), centerY()), stage.clientWidth * 0.12, 1)
+        const x = exitTravel()
+        const y = exitArcHeight()
+        const exitDistance = Math.hypot(x * exitArcPeak, y)
+          + Math.hypot(x * (1 - exitArcPeak), y * (1 - exitArcEnd))
+        exitScrollDuration = arrivalDuration * exitDistance / arrivalDistance
+        const belowStage = Math.max(0, window.innerHeight - stage.offsetHeight)
+        journey.style.setProperty('--closing-scroll-scale', String(exitStart + exitScrollDuration))
+        journey.style.setProperty('--closing-footer-gap', `${belowStage + footerPause}px`)
+        const distance = footerStart() - turnStart()
+        exitEndProgress = (distance - footerPause) / distance
+      }
+      refreshClosingDistance()
+      ScrollTrigger.addEventListener('refreshInit', refreshClosingDistance)
+      const turnAt = (time: number) => {
+        const distance = (footerStart() - turnStart() - footerPause) * time / (exitStart + exitScrollDuration)
+        return `top top-=${turnStart() + distance}`
+      }
       const workflowContent = workflow.querySelectorAll('.home-workflow__stage-content')
       let lineMotion: gsap.Context | undefined
       const intro = SplitText.create('.home-about__copy', {
@@ -116,11 +167,6 @@ export function HomePage() {
         },
       })
 
-      const remainingHeight = () => {
-        const { paddingTop, paddingBottom } = getComputedStyle(categories)
-        const available = categories.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)
-        return Math.max(0, categoriesContent.offsetHeight - available)
-      }
       const workflowScroll = gsap.fromTo(categoriesContent, { y: 0 }, {
         y: () => -remainingHeight(),
         ease: 'none',
@@ -144,7 +190,6 @@ export function HomePage() {
       }
       categories.addEventListener('focusin', revealFocusedCategory)
 
-      const copyExitDuration = 0.15
       const workflowLinks = workflow.querySelectorAll('.home-workflow__step-link')
       const workflowText = SplitText.create(categories.querySelectorAll('.home-workflow__copy'), {
         type: 'lines', mask: 'lines', tag: 'span', linesClass: 'home-workflow__line', aria: 'none', autoSplit: true,
@@ -155,7 +200,7 @@ export function HomePage() {
           const detailLines = lines.filter((line) => line.closest(detailSelector))
           const exit = gsap.timeline({
             scrollTrigger: {
-              trigger: journey, start: () => turnAt(0), end: () => turnAt(copyExitDuration), scrub: 0.28,
+              trigger: journey, start: () => turnAt(0), end: () => turnAt(workflowExitDuration), scrub: 0.28,
             },
           })
           exit.fromTo(introLines, { yPercent: 0 }, {
@@ -169,66 +214,81 @@ export function HomePage() {
         },
       })
 
-      const cubeFadeStart = 0.24
-      const cubeFadeDuration = 0.31
-      // The fade uses a quadratic ease; this is where its opacity reaches 25%.
-      const cubeInteractionEnd = cubeFadeStart + cubeFadeDuration * (1 - Math.sqrt(0.125))
       let closingMotion: gsap.Context | undefined
-      const closingText = SplitText.create('.home-final-cta__title', {
+      const closingText = SplitText.create(closingTitle, {
         type: 'lines', mask: 'lines', tag: 'span', linesClass: 'home-final-cta__line', autoSplit: true,
         onRevert: () => closingMotion?.revert(),
         onSplit({ lines }) {
           const revealLayers = wrapLineMotion(lines, 'home-final-cta__line-reveal')
+          const lineDuration = copySeconds / Math.max(1, revealLayers.length)
           closingMotion = gsap.context(() => {
-            const ringStart = 0.55
-            const ringDuration = 0.62
-            const copyStart = ringStart + ringDuration + 0.025
-            const copyDuration = 0.165
-            const lineDuration = copyDuration / Math.max(1, revealLayers.length)
-            gsap.set(closing, { autoAlpha: 0 })
-            const turn = gsap.timeline({
-              defaults: { ease: smoothstep },
+            const turn = gsap.timeline({ paused: true, defaults: { ease: smoothstep } })
+            turn.fromTo(cubePanel, { x: 0, y: 0, scale: 1, '--die-brightness': 1, '--die-floor-opacity': 1 }, {
+              x: centerX, y: centerY, scale: 0.9, '--die-brightness': 1.34, duration: arrivalDuration,
+              '--die-floor-opacity': 0,
+            }, workflowExitDuration)
+            turn.to('.home-categories__surface', { opacity: 0, duration: arrivalDuration }, workflowExitDuration)
+            turn.set(closing, { visibility: 'visible' }, copyStart)
+
+            turn.to(cubePanel, {
+              x: () => centerX() - exitTravel(),
+              scale: 0.72, '--die-brightness': 0.48, duration: exitDuration,
+            }, exitStart)
+            turn.to(cubePanel, {
+              y: () => centerY() - exitArcHeight(), duration: exitDuration * exitArcPeak, ease: 'sine.inOut',
+            }, exitStart)
+            turn.to(cubePanel, {
+              y: () => centerY() - exitArcHeight() * exitArcEnd,
+              duration: exitDuration * (1 - exitArcPeak), ease: 'sine.inOut',
+            }, exitStart + exitDuration * exitArcPeak)
+            turn.to(cubePanel, { opacity: 0, duration: exitFadeDuration }, turnDuration - exitFadeDuration)
+
+            const scroll = { progress: 0 }
+            let scrollTime = 0
+            const exitReadiness = { progress: 0 }
+            const syncTurn = () => {
+              // A fast scroll can reach the exit while the last line is still appearing.
+              const exitTime = Math.max(0, scrollTime - exitStart) * exitReadiness.progress
+              turn.time(Math.min(scrollTime, exitStart) + exitTime)
+              categories.inert = exitTime > 0
+            }
+            const reveal = gsap.timeline({ paused: true, onUpdate: syncTurn })
+            reveal.fromTo(revealLayers, { yPercent: 110 }, {
+              yPercent: 0, duration: lineDuration, stagger: lineDuration, ease: 'power1.inOut',
+            })
+            reveal.to(exitReadiness, { progress: 1, duration: 0.2, ease: 'power1.out' }, copySeconds + centerHoldSeconds)
+
+            gsap.to(scroll, {
+              progress: 1, ease: 'none',
               onUpdate() {
-                categories.inert = this.time() >= cubeInteractionEnd
+                const distance = Math.min(1, scroll.progress / exitEndProgress) * (exitStart + exitScrollDuration)
+                const exitProgress = Math.max(0, distance - exitStart) / exitScrollDuration
+                scrollTime = Math.min(distance, exitStart) + exitProgress * exitDuration
+                if (scroll.progress >= 1 && reveal.progress() < 1) {
+                  // A jump to the footer must also settle the pinned scene before it releases.
+                  reveal.progress(1, true)
+                } else if (scrollTime >= copyStart) {
+                  if (reveal.paused()) reveal.play()
+                } else if (!reveal.paused() || reveal.time() > 0) {
+                  reveal.pause(0, true)
+                }
+                syncTurn()
               },
               scrollTrigger: {
-                trigger: journey, start: () => turnAt(0), end: () => turnAt(1),
-                scrub: 0.28, invalidateOnRefresh: true,
+                trigger: journey, start: () => turnAt(0), end: () => `top top-=${footerStart()}`,
+                scrub: true,
+                onRefresh() {
+                  const time = turn.time()
+                  turn.revert({ kill: false }).invalidate().render(time, true, true)
+                },
               },
-            })
-            // Move the cube and floor light after the workflow copy has left.
-            const retreat = -66
-            const retreatDuration = ringStart - copyExitDuration
-            turn.fromTo(cubeTravel.current, { progress: 0 }, {
-              progress: 1, duration: ringStart - cubeInteractionEnd,
-            }, cubeInteractionEnd)
-            turn.fromTo('.home-categories__panel', { x: 0, scale: 1 }, {
-              x: () => categories.clientWidth * retreat / 100, scale: 0.56, duration: retreatDuration,
-            }, copyExitDuration)
-            turn.fromTo('.home-categories__panel', { autoAlpha: 1 }, {
-              autoAlpha: 0, duration: cubeFadeDuration, ease: 'power1.inOut',
-            }, cubeFadeStart)
-            turn.fromTo('.category-die__light', { opacity: 1 }, {
-              opacity: 0, duration: retreatDuration, ease: 'sine.inOut',
-            }, copyExitDuration)
-            turn.fromTo('.home-categories__surface', { opacity: 1 }, {
-              opacity: 0, duration: retreatDuration, ease: 'sine.inOut',
-            }, copyExitDuration)
-            turn.fromTo(guides, { opacity: 0 }, { opacity: 1, duration: 0.06 }, ringStart)
-            turn.fromTo(ring, {
-              scale: () => Math.hypot(stage.clientWidth, stage.clientHeight) * 1.1 / ring.offsetWidth,
-            }, { scale: 0, duration: ringDuration, ease: 'sine.inOut' }, ringStart)
-            turn.set(closing, { autoAlpha: 1 }, copyStart)
-            revealLayers.forEach((line, index) => {
-              turn.fromTo(line, { yPercent: 110 }, {
-                yPercent: 0, duration: lineDuration * 0.98, ease: 'power1.inOut',
-              }, copyStart + index * lineDuration)
             })
           }, stage)
         },
       })
 
       return () => {
+        ScrollTrigger.removeEventListener('refreshInit', refreshClosingDistance)
         categories.removeEventListener('focusin', revealFocusedCategory)
         intro.revert()
         workflowText.revert()
@@ -256,10 +316,7 @@ export function HomePage() {
               </p>
             </div>
           </section>
-          <HomeCategories travel={cubeTravel} />
-          <div className="home-closing-guides" aria-hidden="true">
-            <span className="home-closing-guides__ring" />
-          </div>
+          <HomeCategories />
           <HomeFinalCta />
         </div>
         <div className="home-workflow-anchor" />

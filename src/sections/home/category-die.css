@@ -4,11 +4,13 @@
   place-items: center;
   width: 100%;
   height: 100%;
+  filter: brightness(var(--die-brightness, 1));
 }
 
 .category-die__light {
   position: absolute;
   inset: 0 0 -14%;
+  opacity: var(--die-floor-opacity, 1);
   background:
     radial-gradient(ellipse 31% 4.4% at 50% 89%, #39ead595, #26c4c439 46%, transparent 100%),
     radial-gradient(ellipse 46% 10.5% at 50% 89%, #1c789d38, transparent 96%);
@@ -26,7 +28,9 @@
   pointer-events: none;
 }
 
-.category-die:has(.category-die__canvas[data-rendered]) .category-die__reflection { opacity: 0.42; }
+.category-die:has(.category-die__canvas[data-rendered]) .category-die__reflection {
+  opacity: calc(0.42 * var(--die-floor-opacity, 1));
+}
 
 .category-die__canvas {
   position: absolute;

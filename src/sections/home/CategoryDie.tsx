@@ -10,10 +10,9 @@ export interface CubeControls {
 
 interface CategoryDieProps {
   controls: RefObject<CubeControls>
-  travel: RefObject<{ progress: number }>
 }
 
-export function CategoryDie({ controls, travel }: CategoryDieProps) {
+export function CategoryDie({ controls }: CategoryDieProps) {
   const root = useRef<HTMLDivElement>(null)
   const [inRange, setInRange] = useState(false)
 
@@ -34,7 +33,7 @@ export function CategoryDie({ controls, travel }: CategoryDieProps) {
       <div className="category-die__fallback" />
       {inRange && (
         <Suspense fallback={null}>
-          <DieScene controls={controls} travel={travel} />
+          <DieScene controls={controls} />
         </Suspense>
       )}
     </div>
