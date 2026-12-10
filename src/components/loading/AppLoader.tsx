@@ -131,7 +131,7 @@ export function AppLoader({ tabletReady, onComplete }: { tabletReady?: Promise<v
       <div className="app-loader__meter" ref={meterRef}>
         <progress aria-label="DIVE 로딩 진행률" max={100} value={1} ref={progressRef} />
         <div className="app-loader__track" aria-hidden="true">
-          {Array.from({ length: 40 }, (_, index) => <span key={index} />)}
+          {Array.from({ length: 30 }, (_, index) => <span key={index} />)}
         </div>
         <span aria-hidden="true" ref={percentRef}>1%</span>
       </div>
