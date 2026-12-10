@@ -227,7 +227,8 @@
 .hero-tablet__display p {
   color: #ebfaff;
   font-size: 2.4cqw;
-  font-weight: 650;
+  font-style: italic;
+  font-weight: 450;
   letter-spacing: 0.08em;
 }
 
