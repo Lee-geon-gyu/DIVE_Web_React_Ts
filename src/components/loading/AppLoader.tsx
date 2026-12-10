@@ -46,22 +46,24 @@ export function AppLoader({ tabletReady, onComplete }: { tabletReady?: Promise<v
     let phraseProgress = 0
     let previousPercent = 1
 
+    const renderGauge = () => {
+      const value = gauge.value
+      progress.value = value
+      const rounded = Math.floor(value)
+      if (rounded !== previousPercent) {
+        previousPercent = rounded
+        percent.textContent = `${rounded}%`
+      }
+      meter.style.setProperty('--loader-fill', `${value}%`)
+      segments.forEach((segment, index) => {
+        const fill = Math.min(100, Math.max(0, (value * segments.length / 100 - index) * 100))
+        segment.style.setProperty('--segment-fill', `${fill}%`)
+      })
+    }
+    renderGauge()
+
     const fillGauge = gsap.quickTo(gauge, 'value', {
-      duration: 0.16, ease: 'power1.out',
-      onUpdate() {
-        const value = gauge.value
-        progress.value = value
-        const rounded = Math.floor(value)
-        if (rounded !== previousPercent) {
-          previousPercent = rounded
-          percent.textContent = `${rounded}%`
-        }
-        meter.style.setProperty('--loader-fill', `${value}%`)
-        segments.forEach((segment, index) => {
-          const fill = Math.min(100, Math.max(0, (value * segments.length / 100 - index) * 100))
-          segment.style.setProperty('--segment-fill', `${fill}%`)
-        })
-      },
+      duration: 0.16, ease: 'power1.out', onUpdate: renderGauge,
     })
     function updateGauge() {
       fillGauge(1 + 99 * Math.min(assetProgress, phraseProgress))
@@ -129,7 +131,7 @@ export function AppLoader({ tabletReady, onComplete }: { tabletReady?: Promise<v
       <div className="app-loader__meter" ref={meterRef}>
         <progress aria-label="DIVE 로딩 진행률" max={100} value={1} ref={progressRef} />
         <div className="app-loader__track" aria-hidden="true">
-          {Array.from({ length: 20 }, (_, index) => <span key={index} />)}
+          {Array.from({ length: 40 }, (_, index) => <span key={index} />)}
         </div>
         <span aria-hidden="true" ref={percentRef}>1%</span>
       </div>
